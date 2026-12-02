@@ -17,3 +17,8 @@ projet-assurance-eda/
 ├── app/
 │   └── streamlit_app.py
 └── reports/
+
+
+
+To run the streamlit app :
+streamlit run app.py
