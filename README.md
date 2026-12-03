@@ -1,24 +1,34 @@
 # Charges-Assurances
 Prédiction des charges assurances
 
+## Contributeurs
++ Benoît Michaux
++ Jocelyne Minard
++ Oussama Hammad
 
+## Arborescence :
 
-Arborescence :
-
-projet-assurance-eda/
+Charges-Assurances/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-├── data/
-│   ├── data.csv
-├── notebooks/
-├── src/
-│   ├── __init__.py
 ├── app/
 │   └── streamlit_app.py
-└── reports/
+├── data/
+│   └── data.csv
+├── docs/
+│   └── glossary.md
+├── notebooks/
+│   └── start.ipynb
+├── reports/
+│   └── report.html
+└── src/   
+    └── __init__.py
 
 
+
+## Installation
+```pip install -r requirements.txt```
 
 To run the streamlit app :
-streamlit run app.py
+```streamlit run app.py```
