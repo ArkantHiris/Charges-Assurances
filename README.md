@@ -4,7 +4,7 @@ Prédiction des charges assurances
 ## Contributeurs
 + Benoît Michaux
 + Jocelyne Minard
-+ Oussama 
++ Oussama Hammad
 
 ## Arborescence :
 
