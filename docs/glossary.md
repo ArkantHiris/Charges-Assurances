@@ -72,3 +72,12 @@ Contrairement à la MAE ou la RMSE qui n'ont pas de limite supérieure, le R² e
 + **Régression Ridge (pénalité L2)** : Modèle linéaire pénalisant la somme des carrés des coefficients. Il réduit l'amplitude des poids des variables corrélées sans jamais les annuler complètement.  
 + **Régression Lasso (pénalité L1)** : Modèle linéaire pénalisant la somme des valeurs absolues des coefficients. Il permet d'annuler certains coefficients et effectue ainsi une sélection automatique des variables les plus pertinentes.  
 + **ElasticNet** : Modèle hybride combinant les pénalités L1 (Lasso) et L2 (Ridge), utile lorsque de nombreuses variables sont corrélées entre elles.
+
+## Permutation Importance (Importance par permutation)
+
+On mesure la baisse de performance du modèle lorsqu'on mélange aléatoirement les valeurs d'une seule colonne dans le jeu de test.  
+Si mélanger la variable fumeur fait chuter fortement le score \(R^{2}\), cette variable est cruciale. Si le score ne bouge pas, le modèle ne s'en sert pas.
+
+## SHAP (SHapley Additive exPlanations)
+
+Issue de la théorie des jeux, cette méthode calcule la contribution exacte de chaque variable à la prédiction, en euros par exemple, pour chaque individu.
