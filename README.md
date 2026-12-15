@@ -17,9 +17,13 @@ Charges-Assurances/
 ├── data/
 │   └── data.csv
 ├── docs/
-│   └── glossary.md
+│   ├── glossary.md
+|   ├── ModèleBaseline_Semaine2.pdf
+|   └── PrédictionDesChargesAssurances_Semaine1.pdf
 ├── notebooks/
-│   └── start.ipynb
+|   ├── analysis.ipynb                              # Notebook wee 1
+|   ├── data_preparation.ipynb                      # Notebook week 2
+│   └── start.ipynb                                 # Draft notebook
 ├── reports/
 │   └── report.html
 └── src/   
