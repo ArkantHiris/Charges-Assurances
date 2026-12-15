@@ -66,7 +66,7 @@ Contrairement à la MAE ou la RMSE qui n'ont pas de limite supérieure, le R² e
 • **Validation croisée (cross_val_score)** : Méthode d'évaluation consistant à découper le jeu d'entraînement en k sous-ensembles (folds). Le modèle est entraîné k fois sur k-1 parties et évalué sur la partie restante, offrant une estimation fiable de sa capacité de généralisation.
 • **GridSearchCV** : Technique de recherche exhaustive combinant une grille d'hyperparamètres et la validation croisée. Elle teste toutes les combinaisons possibles pour identifier automatiquement la configuration qui maximise la métrique choisie.
 
-##Optimisation et Régularisation
+## Optimisation et Régularisation
 
 • **Régularisation (paramètre alpha)** : Technique ajoutant une pénalité à la fonction de coût d'une régression linéaire pour éviter le surapprentissage (overfitting). Plus la valeur de alpha est élevée, plus les coefficients du modèle sont contraints.
 • **Régression Ridge (pénalité L2)** : Modèle linéaire pénalisant la somme des carrés des coefficients. Il réduit l'amplitude des poids des variables corrélées sans jamais les annuler complètement.
