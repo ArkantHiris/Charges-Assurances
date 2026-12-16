@@ -7,7 +7,7 @@ Prédiction des charges assurances
 + Oussama Hammad
 
 ## Arborescence :
-
+```text
 Charges-Assurances/
 ├── README.md
 ├── requirements.txt
@@ -17,14 +17,18 @@ Charges-Assurances/
 ├── data/
 │   └── data.csv
 ├── docs/
-│   └── glossary.md
+│   ├── glossary.md
+│   ├── ModèleBaseline_Semaine2.pdf
+│   └── PrédictionDesChargesAssurances_Semaine1.pdf
 ├── notebooks/
-│   └── start.ipynb
+│   ├── 001_analysis.ipynb          # Notebook week 1
+│   ├── 002_data_preparation.ipynb  # Notebook week 2
+│   └── draft.ipynb                 # Draft notebook
 ├── reports/
 │   └── report.html
-└── src/   
+└── src/
     └── __init__.py
-
+```
 
 
 ## Installation
