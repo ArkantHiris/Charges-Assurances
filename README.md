@@ -21,9 +21,9 @@ Charges-Assurances/
 │   ├── ModèleBaseline_Semaine2.pdf
 │   └── PrédictionDesChargesAssurances_Semaine1.pdf
 ├── notebooks/
-│   ├── analysis.ipynb          # Notebook week 1
-│   ├── data_preparation.ipynb  # Notebook week 2
-│   └── start.ipynb             # Draft notebook
+│   ├── 001_analysis.ipynb          # Notebook week 1
+│   ├── 002_data_preparation.ipynb  # Notebook week 2
+│   └── draft.ipynb                 # Draft notebook
 ├── reports/
 │   └── report.html
 └── src/
