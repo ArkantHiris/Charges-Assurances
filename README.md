@@ -30,5 +30,12 @@ Charges-Assurances/
 ## Installation
 ```pip install -r requirements.txt```
 
-To run the streamlit app :
-```streamlit run app.py```
+## To run the streamlit app :
+```streamlit run app/app.py```
+
+
+## To run the mlflow app :
+```python mlflow_script.py``` 
+
+Then 
+``` mlflo ui```
