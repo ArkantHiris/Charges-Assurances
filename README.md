@@ -31,10 +31,8 @@ Charges-Assurances/
 │   ├── 002_data_preparation.ipynb  # Notebook week 2
 │   ├── 003_pipeline.ipynb          # Notebook week 3
 │   └── draft.ipynb                 # Draft notebook
-├── reports/
-│   └── report.html
-└── src/
-    └── __init__.py
+└── reports/
+    └── report.html
 ```
 
 
