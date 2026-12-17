@@ -225,3 +225,11 @@ __marimo__/
 #data
 data/data.csv
 *.csv
+
+# MLflow (tracking local, base SQLite et artefacts/modèles logués)
+mlflow/mlruns/
+mlflow/mlartifacts/
+mlflow/mlflow.db
+mlflow.db-journal
+mlflow.db-wal
+mlflow.db-shm
