@@ -1,7 +1,9 @@
 from pathlib import Path
+from typing import Any, Callable
 import mlflow
 import mlflow.sklearn
 import pandas as pd
+from sklearn.base import RegressorMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
@@ -12,7 +14,11 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 
 
 def add_smoker_bmi(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Create the smoker-by-BMI interaction feature while avoiding in-place mutation.
+    """
     df = df.copy()
+    # Normalize string/numeric/boolean representations to 1.0 (smoker) or 0.0 (non-smoker)
     smoker_num = (
         df["smoker"]
         .astype(str)
@@ -25,20 +31,32 @@ def add_smoker_bmi(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_smoker_bmi_and_age2(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Add smoker_x_bmi and a squared age term to capture non-linear cost effects.
+    """
     df = add_smoker_bmi(df)
     df["age_sq"] = df["age"] ** 2
     return df
 
 
-def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=None):
+def build_regression_pipeline(
+    fe_func: Callable[[pd.DataFrame], pd.DataFrame] | None = None,
+    extra_numeric_cols: list[str] | None = None,
+    regressor: RegressorMixin | None = None,
+) -> Pipeline:
+    """
+    Assemble an end-to-end scikit-learn pipeline with optional feature engineering.
+    """
+
     if regressor is None:
         regressor = LinearRegression()
 
     extra_numeric_cols = extra_numeric_cols or []
-    numeric_cols = ["age", "bmi", "children"] + extra_numeric_cols
-    categorical_cols = ["sex", "region"]
-    bool_cols = ["smoker"]
+    numeric_cols: list[str] = ["age", "bmi", "children"] + extra_numeric_cols
+    categorical_cols: list[str] = ["sex", "region"]
+    bool_cols: list[str] = ["smoker"]
 
+    # Impute missing numeric values with median and standardize scale
     numeric_transformer = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
@@ -46,6 +64,7 @@ def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=N
         ]
     )
 
+    # Impute missing categories with mode and one-hot encode safely on unseen values
     categorical_transformer = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
@@ -53,6 +72,7 @@ def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=N
         ]
     )
 
+    # Encode smoking status consistently as a binary indicator column
     bool_transformer = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
@@ -60,6 +80,7 @@ def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=N
         ]
     )
 
+    # Drop unexpected columns so inference inputs match the expected schema cleanly
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", numeric_transformer, numeric_cols),
@@ -69,7 +90,7 @@ def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=N
         remainder="drop",
     )
 
-    steps = []
+    steps: list[tuple[str, Any]] = []
     if fe_func is not None:
         steps.append(("feature_engineering", FunctionTransformer(fe_func, validate=False)))
     steps.append(("preprocessor", preprocessor))
@@ -78,21 +99,28 @@ def build_regression_pipeline(fe_func=None, extra_numeric_cols=None, regressor=N
     return Pipeline(steps=steps)
 
 
-def main():
-    
-    data_path = Path("../data/data.csv")
-    df = pd.read_csv(data_path, sep=";")
+def main() -> None:
+    """
+    Train candidate regression pipelines, evaluate on test data, and log runs to MLflow.
+    """
+    # Resolve data path relative to the script location so execution works consistently
+    script_dir: Path = Path(__file__).resolve().parent
+    data_path: Path = script_dir.parent / "data" / "data.csv"
+    df: pd.DataFrame = pd.read_csv(data_path, sep=";")
 
-    X = df.drop(columns=["charges"])
-    y = df["charges"]
+    X: pd.DataFrame = df.drop(columns=["charges"])
+    y: pd.Series = df["charges"]
 
+    # Hold out 20% of data for final evaluation with a fixed random seed
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
     )
 
+    # Create or select the target MLflow experiment
     mlflow.set_experiment("medical_charges_experiments")
 
-    experiments_config = [
+    # Define baseline and feature-engineered linear experiments to compare side by side
+    experiments_config: list[dict[str, Any]] = [
         {
             "run_name": "LinReg_baseline",
             "model_name": "LinearRegression",
@@ -127,23 +155,25 @@ def main():
         },
     ]
 
-    summary = []
+    summary: list[dict[str, Any]] = []
 
     for cfg in experiments_config:
-        pipe = build_regression_pipeline(
+        pipe: Pipeline = build_regression_pipeline(
             fe_func=cfg["fe_func"],
             extra_numeric_cols=cfg["extra_numeric_cols"],
             regressor=cfg["regressor"],
         )
 
         with mlflow.start_run(run_name=cfg["run_name"]):
+            # Fit strictly on training data and evaluate once on the held-out test set
             pipe.fit(X_train, y_train)
             y_pred = pipe.predict(X_test)
 
-            mae = mean_absolute_error(y_test, y_pred)
-            rmse = root_mean_squared_error(y_test, y_pred)
-            r2 = r2_score(y_test, y_pred)
+            mae: float = float(mean_absolute_error(y_test, y_pred))
+            rmse: float = float(root_mean_squared_error(y_test, y_pred))
+            r2: float = float(r2_score(y_test, y_pred))
 
+            # Log run hyperparameters and feature engineering configuration
             mlflow.log_param("model", cfg["model_name"])
             mlflow.log_param("alpha", cfg["alpha"])
             mlflow.log_param(
@@ -151,10 +181,12 @@ def main():
                 cfg["fe_func"].__name__ if cfg["fe_func"] else "none",
             )
 
+            # Log held-out test metrics
             mlflow.log_metric("test_mae", mae)
             mlflow.log_metric("test_rmse", rmse)
             mlflow.log_metric("test_r2", r2)
 
+            # Persist the fitted pipeline and allow custom/NumPy types required by skops
             model_info = mlflow.sklearn.log_model(
                 sk_model=pipe,
                 name="charges_pipeline",
