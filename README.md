@@ -19,7 +19,8 @@ Charges-Assurances/
 ├── docs/
 │   ├── glossary.md
 │   ├── ModèleBaseline_Semaine2.pdf
-│   └── PrédictionDesChargesAssurances_Semaine1.pdf
+│   ├── PrédictionDesChargesAssurances_Semaine1.pdf
+│   └── presentation_finale_Semaine3.pdf
 ├── joblib/
 │   └── load_predict.py
 ├── mlflow/
