@@ -15,14 +15,14 @@ import streamlit as st
 st.set_page_config(page_title="Insurance - EDA & Prédiction", layout="wide")
 st.title("Frais médicaux — Exploration & Prédiction")
 
-# Chemin cohérent quel que soit le point d'exécution
+# Resolve paths relative to the app directory so execution works from any working directory
 APP_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = APP_DIR.parent
 DATA_PATH = PROJECT_DIR / "data" / "data.csv"
 
 
 def _normalize_smoker(series: pd.Series) -> pd.Series:
-  """Convertit smoker en booléen (0/1 ou yes/no ou True/False)."""
+  """Normalize smoker values (0/1, yes/no, or booleans) into a boolean Series."""
   if pd.api.types.is_bool_dtype(series):
     return series
   if pd.api.types.is_numeric_dtype(series):
@@ -41,9 +41,10 @@ def _normalize_smoker(series: pd.Series) -> pd.Series:
 
 @st.cache_data
 def load_data(path: Path) -> pd.DataFrame:
+  """Load and clean the insurance dataset from a semicolon-separated CSV."""
   df = pd.read_csv(path, sep=";")
   df.columns = df.columns.str.strip().str.lower()
-  # Retire une éventuelle colonne d'index résiduelle
+  # Drop leftover index columns if present in the CSV
   unnamed_cols = [c for c in df.columns if c.startswith("unnamed:")]
   if unnamed_cols:
     df = df.drop(columns=unnamed_cols)
@@ -53,7 +54,7 @@ def load_data(path: Path) -> pd.DataFrame:
 
 
 def add_features_ridge(df_in: pd.DataFrame) -> pd.DataFrame:
-  """Ajoute l'interaction smoker * bmi et le terme quadratique age²."""
+  """Add the smoker * bmi interaction term and squared age feature."""
   out = df_in.copy()
   smoker_num = _normalize_smoker(out["smoker"]).astype(float)
   out["smoker_x_bmi"] = smoker_num * out["bmi"].astype(float)
@@ -64,7 +65,7 @@ def add_features_ridge(df_in: pd.DataFrame) -> pd.DataFrame:
 
 @st.cache_resource
 def train_ridge_model(df: pd.DataFrame):
-  """Entraîne un modèle Ridge avec smoker*bmi et age² et calcule le RMSE de test."""
+  """Train a Ridge pipeline with engineered features and evaluate on a test split."""
   required_cols = {"age", "bmi", "children", "smoker", "charges"}
   if not required_cols.issubset(df.columns):
     return None, None
@@ -72,6 +73,7 @@ def train_ridge_model(df: pd.DataFrame):
   X = df.drop(columns=["charges"])
   y = df["charges"].astype(float)
 
+  # Stratify split by smoker status to preserve class proportions across train and test
   stratify_col = df["smoker"] if "smoker" in df.columns else None
   X_train, X_test, y_train, y_test = train_test_split(
       X, y, test_size=0.2, random_state=42, stratify=stratify_col
@@ -106,6 +108,7 @@ def train_ridge_model(df: pd.DataFrame):
       ]
   )
 
+  # Bundle feature engineering, preprocessing, and Ridge regression into one pipeline
   model = Pipeline([
       ("fe", FunctionTransformer(add_features_ridge, validate=False)),
       ("prep", preprocess),
@@ -133,7 +136,7 @@ ridge_model, ridge_metrics = train_ridge_model(df)
 tab_eda, tab_pred = st.tabs(["📊 Exploration (EDA)", "🧮 Prédiction"])
 
 # ==============================================================================
-# ONGLET 1 : EXPLORATION (EDA)
+# TAB 1: EXPLORATORY DATA ANALYSIS (EDA)
 # ==============================================================================
 with tab_eda:
   st.subheader("Exploration des frais médicaux")
@@ -161,6 +164,7 @@ with tab_eda:
 
     submitted = st.form_submit_button("Tracer le graphique")
 
+  # Persist selected axes across reruns
   if submitted or "x_col" not in st.session_state:
     st.session_state["x_col"] = x_col
     st.session_state["y_col"] = y_col
@@ -168,6 +172,7 @@ with tab_eda:
 
   x_sel = st.session_state["x_col"]
   y_sel = st.session_state["y_col"]
+  # Avoid grouping by smoker when smoker is already on X or Y
   smoker_actif = (
       st.session_state["utiliser_smoker"]
       and "smoker" in df.columns
@@ -179,6 +184,7 @@ with tab_eda:
   x_num = pd.api.types.is_numeric_dtype(df[x_sel])
   y_num = pd.api.types.is_numeric_dtype(df[y_sel])
 
+  # Choose plot type based on whether X and Y are numeric or categorical
   if x_num and y_num:
     sns.scatterplot(
         data=df,
@@ -216,7 +222,7 @@ with tab_eda:
   st.pyplot(fig)
 
 # ==============================================================================
-# ONGLET 2 : MINI APP PRÉDICTION
+# TAB 2: PREDICTION MINI-APP
 # ==============================================================================
 with tab_pred:
   st.subheader("Estimation des charges médicales (Modèle Ridge)")
@@ -263,6 +269,7 @@ with tab_pred:
 
     predict_submitted = st.form_submit_button("Estimer les charges")
 
+  # Store latest submitted profile so predictions remain visible across UI interactions
   if predict_submitted or "last_user_input" not in st.session_state:
     user_row = {
         "age": age_val,
@@ -281,10 +288,11 @@ with tab_pred:
 
   est_charges = float(ridge_model.predict(input_df)[0])
   rmse_val = ridge_metrics["rmse"]
+  # Clamp lower bound at 0 since medical charges cannot be negative
   borne_basse = max(0.0, est_charges - rmse_val)
   borne_haute = est_charges + rmse_val
 
-  # Affichage de l'estimation et de l'intervalle approximatif basé sur RMSE
+  # Display point estimate and approximate +/- RMSE band
   m1, m2, m3 = st.columns(3)
   m1.metric("Estimation des charges", f"{est_charges:,.0f} €")
   m2.metric("Intervalle approximatif (± RMSE)", f"{borne_basse:,.0f} € – {borne_haute:,.0f} €")
@@ -294,5 +302,3 @@ with tab_pred:
       f"Indicateurs globaux du modèle Ridge sur le jeu de test : "
       f"R² = {ridge_metrics['r2']:.3f} | MAE = {ridge_metrics['mae']:,.0f} € | RMSE = {rmse_val:,.0f} €."
   )
-
-  
